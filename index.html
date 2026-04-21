@@ -1,0 +1,707 @@
+import React, { useState, useEffect } from 'react';
+import { Home, BookOpen, Gamepad2, Trophy, ArrowLeft, PlayCircle, Star, CheckCircle2, XCircle, Volume2, Sparkles, Medal } from 'lucide-react';
+
+// --- DATA MATERI TAJWID ---
+const tajweedData = [
+  {
+    id: 'nun_tanwin',
+    title: 'Nun Mati & Tanwin',
+    subtitle: 'Hukum nun sukun (نْ) atau tanwin (ـً ـٍ ـٌ)',
+    color: 'bg-blue-400',
+    lightColor: 'bg-blue-100',
+    shadow: 'shadow-blue-500/50',
+    icon: '✨',
+    rules: [
+      {
+        id: 'izhar_halqi',
+        name: 'Izhar Halqi',
+        meaning: 'Jelas',
+        description: 'Dibaca JELAS tanpa dengung jika bertemu huruf-huruf tenggorokan.',
+        letters: ['ء', 'هـ', 'ع', 'ح', 'غ', 'خ'],
+        examples: [
+          { arabic: 'مِنْ خَوْفٍ', latin: 'Min khauf', howToRead: 'Min (jelas) khauf' },
+          { arabic: 'سَمِيْعٌ عَلِيْمٌ', latin: 'Sami\'un \'alim', howToRead: 'Sami\'un (jelas) \'alim' }
+        ]
+      },
+      {
+        id: 'idgham_bighunnah',
+        name: 'Idgham Bighunnah',
+        meaning: 'Masuk & Dengung',
+        description: 'Dimasukkan ke huruf berikutnya dan ditahan dengan DENGUNG (2-3 harakat).',
+        letters: ['ي', 'ن', 'م', 'و'],
+        examples: [
+          { arabic: 'مِنْ وَرَائِهِمْ', latin: 'Miwwaraa-ihim', howToRead: 'Miw... (dengung) waraa-ihim' },
+          { arabic: 'وُجُوْهٌ يَوْمَئِذٍ', latin: 'Wujuuhuyyauma-idzin', howToRead: 'Wujuuhuy... (dengung) yauma-idzin' }
+        ]
+      },
+      {
+        id: 'idgham_bilaghunnah',
+        name: 'Idgham Bilaghunnah',
+        meaning: 'Masuk Tanpa Dengung',
+        description: 'Dimasukkan ke huruf berikutnya TAPI TIDAK didengungkan.',
+        letters: ['ل', 'ر'],
+        examples: [
+          { arabic: 'مِنْ رَبِّهِمْ', latin: 'Mirrabbihim', howToRead: 'Mir-rabbihim (tanpa dengung)' },
+          { arabic: 'غَفُوْرٌ رَحِيْمٌ', latin: 'Ghafuururrahiim', howToRead: 'Ghafuurur-rahiim' }
+        ]
+      },
+      {
+        id: 'iqlab',
+        name: 'Iqlab',
+        meaning: 'Menukar',
+        description: 'Suara Nun/Tanwin diubah menjadi suara Mim (م) dan didengungkan.',
+        letters: ['ب'],
+        examples: [
+          { arabic: 'مِنْ بَعْدِ', latin: 'Mim ba\'di', howToRead: 'Mim... (dengung) ba\'di' }
+        ]
+      },
+      {
+        id: 'ikhfa_haqiqi',
+        name: 'Ikhfa Haqiqi',
+        meaning: 'Samar-samar',
+        description: 'Dibaca SAMAR-SAMAR (antara Izhar & Idgham) dan didengungkan.',
+        letters: ['ت','ث','ج','د','ذ','ز','س','ش','ص','ض','ط','ظ','ف','ق','ك'],
+        examples: [
+          { arabic: 'مِنْ شَرِّ', latin: 'Min syarri', howToRead: 'Ming... (samar & dengung) syarri' },
+          { arabic: 'عِنْدَ', latin: '\'Inda', howToRead: '\'In... (samar & dengung) da' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'mim_mati',
+    title: 'Mim Mati',
+    subtitle: 'Hukum mim sukun (مْ) bertemu huruf hijaiyah',
+    color: 'bg-green-400',
+    lightColor: 'bg-green-100',
+    shadow: 'shadow-green-500/50',
+    icon: '🌟',
+    rules: [
+      {
+        id: 'ikhfa_syafawi',
+        name: 'Ikhfa Syafawi',
+        meaning: 'Samar di Bibir',
+        description: 'Dibaca samar-samar dengan bibir tertutup rapat dan didengungkan.',
+        letters: ['ب'],
+        examples: [
+          { arabic: 'تَرْمِيْهِمْ بِحِجَارَةٍ', latin: 'Tarmiihim bihijaarah', howToRead: 'Tarmiihim... (dengung) bihijaarah' }
+        ]
+      },
+      {
+        id: 'idgham_mimi',
+        name: 'Idgham Mimi / Mutamatsilain',
+        meaning: 'Masuk ke Mim',
+        description: 'Mim mati masuk ke Mim berikutnya, dibaca dengung panjang.',
+        letters: ['م'],
+        examples: [
+          { arabic: 'إِلَيْكُمْ مُرْسَلُوْنَ', latin: 'Ilaikum mursaluun', howToRead: 'Ilaikum... (dengung) mursaluun' }
+        ]
+      },
+      {
+        id: 'izhar_syafawi',
+        name: 'Izhar Syafawi',
+        meaning: 'Jelas di Bibir',
+        description: 'Dibaca JELAS tanpa dengung (Bibir terkatup jelas).',
+        letters: ['Semua huruf selain م dan ب'],
+        examples: [
+          { arabic: 'هُمْ نَائِمُوْنَ', latin: 'Hum naa-imuun', howToRead: 'Hum (jelas) naa-imuun' },
+          { arabic: 'أَلَمْ تَرَ', latin: 'Alam tara', howToRead: 'Alam (jelas) tara' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'qalqalah',
+    title: 'Qalqalah',
+    subtitle: 'Huruf yang memantul (Baju Di Toko)',
+    color: 'bg-orange-400',
+    lightColor: 'bg-orange-100',
+    shadow: 'shadow-orange-500/50',
+    icon: '🎈',
+    rules: [
+      {
+        id: 'qalqalah_sughra',
+        name: 'Qalqalah Sughra',
+        meaning: 'Pantulan Kecil',
+        description: 'Huruf qalqalah bersukun (mati) ASLI di tengah kata. Pantulannya kecil/ringan.',
+        letters: ['ق', 'ط', 'ب', 'ج', 'د'],
+        examples: [
+          { arabic: 'يَقْطَعُوْنَ', latin: 'Yaqtha\'uun', howToRead: 'Yaq-tha\'uun (pantulan qaf)' },
+          { arabic: 'يَجْعَلُوْنَ', latin: 'Yaj\'aluun', howToRead: 'Yaj-\'aluun (pantulan jim)' }
+        ]
+      },
+      {
+        id: 'qalqalah_kubra',
+        name: 'Qalqalah Kubra',
+        meaning: 'Pantulan Besar',
+        description: 'Huruf qalqalah mati karena WAQAF (berhenti) di akhir ayat. Pantulannya kuat.',
+        letters: ['ق', 'ط', 'ب', 'ج', 'د'],
+        examples: [
+          { arabic: 'مِنْ عَلَقٍ', latin: 'Min \'alaq', howToRead: 'Min \'alaq! (pantulan qaf kuat)' },
+          { arabic: 'اَحَدٌ', latin: 'Ahad', howToRead: 'Ahad! (pantulan dal kuat)' }
+        ]
+      }
+    ]
+  }
+];
+
+// --- DATA KUIS ---
+const quizQuestions = [
+  {
+    question: "Apa hukum bacaan jika Nun Mati (نْ) bertemu huruf Ba' (ب)?",
+    options: ["Izhar Halqi", "Iqlab", "Idgham Bighunnah", "Qalqalah"],
+    correctAnswer: 1
+  },
+  {
+    question: "Huruf 'Baju Di Toko' (ق, ط, ب, ج, د) adalah huruf dari hukum tajwid...",
+    options: ["Ikhfa", "Mim Mati", "Qalqalah", "Mad"],
+    correctAnswer: 2
+  },
+  {
+    question: "Perhatikan potongan ayat ini: مِنْ رَبِّهِمْ (Mirrabbihim). Nun mati bertemu Ra' disebut...",
+    options: ["Idgham Bilaghunnah", "Idgham Bighunnah", "Iqlab", "Izhar"],
+    correctAnswer: 0
+  },
+  {
+    question: "Hukum bacaan yang artinya 'Dibaca Jelas' adalah...",
+    options: ["Ikhfa", "Idgham", "Iqlab", "Izhar"],
+    correctAnswer: 3
+  },
+  {
+    question: "Jika Mim Mati (مْ) bertemu dengan huruf Mim (م), maka hukum bacaannya adalah...",
+    options: ["Izhar Syafawi", "Ikhfa Syafawi", "Idgham Mimi", "Qalqalah"],
+    correctAnswer: 2
+  }
+];
+
+// --- KOMPONEN UTAMA ---
+export default function App() {
+  const [activeTab, setActiveTab] = useState('home');
+  const [selectedCategory, setSelectedCategory] = useState(null);
+  const [selectedRule, setSelectedRule] = useState(null);
+  const [totalStars, setTotalStars] = useState(0);
+
+  // Sound effects
+  const playSound = (type) => {
+    try {
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const oscillator = audioCtx.createOscillator();
+      const gainNode = audioCtx.createGain();
+      
+      oscillator.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      
+      if (type === 'correct') {
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+        oscillator.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1); // E5
+        oscillator.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2); // G5
+        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.5);
+        oscillator.start();
+        oscillator.stop(audioCtx.currentTime + 0.5);
+      } else if (type === 'wrong') {
+        oscillator.type = 'sawtooth';
+        oscillator.frequency.setValueAtTime(300, audioCtx.currentTime);
+        oscillator.frequency.setValueAtTime(200, audioCtx.currentTime + 0.2);
+        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.3);
+        oscillator.start();
+        oscillator.stop(audioCtx.currentTime + 0.3);
+      } else if (type === 'pop') {
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(600, audioCtx.currentTime);
+        oscillator.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.1);
+        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.1);
+        oscillator.start();
+        oscillator.stop(audioCtx.currentTime + 0.1);
+      }
+    } catch (e) {
+      console.log("Audio not supported or blocked");
+    }
+  };
+
+  const renderContent = () => {
+    switch (activeTab) {
+      case 'home':
+        return <HomeScreen setActiveTab={setActiveTab} totalStars={totalStars} playSound={playSound} />;
+      case 'learn':
+        if (selectedRule) {
+          return <RuleDetailScreen rule={selectedRule} category={selectedCategory} goBack={() => { playSound('pop'); setSelectedRule(null); }} playSound={playSound} />;
+        }
+        if (selectedCategory) {
+          return <CategoryDetailScreen category={selectedCategory} goBack={() => { playSound('pop'); setSelectedCategory(null); }} onSelectRule={(rule) => { playSound('pop'); setSelectedRule(rule); }} />;
+        }
+        return <LearnScreen categories={tajweedData} onSelectCategory={(cat) => { playSound('pop'); setSelectedCategory(cat); }} />;
+      case 'quiz':
+        return <QuizScreen setTotalStars={setTotalStars} totalStars={totalStars} playSound={playSound} />;
+      case 'achievements':
+        return <AchievementScreen totalStars={totalStars} />;
+      default:
+        return <HomeScreen setActiveTab={setActiveTab} totalStars={totalStars} playSound={playSound} />;
+    }
+  };
+
+  return (
+    <div className="flex justify-center bg-gray-100 min-h-screen font-sans">
+      <div className="w-full max-w-md bg-white min-h-screen flex flex-col relative overflow-hidden shadow-2xl">
+        
+        {/* Header Background Decoration */}
+        <div className="absolute top-0 left-0 w-full h-40 bg-gradient-to-b from-blue-400 to-blue-200 rounded-b-[40px] -z-0"></div>
+
+        {/* Header Header */}
+        <header className="relative z-10 pt-8 pb-4 px-6 flex justify-between items-center text-white">
+          <div>
+            <h1 className="text-2xl font-extrabold tracking-tight drop-shadow-md">TajwidKids 🕌</h1>
+            <p className="text-blue-50 text-sm font-medium">Belajar Al-Quran Ceria</p>
+          </div>
+          <div className="bg-white/30 backdrop-blur-sm px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm border border-white/40">
+            <Star className="w-5 h-5 text-yellow-300 fill-yellow-300" />
+            <span className="font-bold text-white drop-shadow-md">{totalStars}</span>
+          </div>
+        </header>
+
+        {/* Main Content Area */}
+        <main className="flex-1 relative z-10 overflow-y-auto pb-24 px-4 scrollbar-hide">
+          {renderContent()}
+        </main>
+
+        {/* Bottom Navigation */}
+        <nav className="absolute bottom-0 left-0 w-full bg-white border-t border-gray-200 flex justify-around p-3 z-20 pb-safe rounded-t-3xl shadow-[0_-10px_20px_rgba(0,0,0,0.05)]">
+          <NavItem icon={<Home />} label="Beranda" isActive={activeTab === 'home'} onClick={() => { playSound('pop'); setActiveTab('home'); setSelectedCategory(null); setSelectedRule(null); }} />
+          <NavItem icon={<BookOpen />} label="Belajar" isActive={activeTab === 'learn'} onClick={() => { playSound('pop'); setActiveTab('learn'); }} />
+          <NavItem icon={<Gamepad2 />} label="Bermain" isActive={activeTab === 'quiz'} onClick={() => { playSound('pop'); setActiveTab('quiz'); }} />
+          <NavItem icon={<Trophy />} label="Piala" isActive={activeTab === 'achievements'} onClick={() => { playSound('pop'); setActiveTab('achievements'); }} />
+        </nav>
+      </div>
+    </div>
+  );
+}
+
+// --- SUB-COMPONENTS ---
+
+function NavItem({ icon, label, isActive, onClick }) {
+  return (
+    <button 
+      onClick={onClick} 
+      className={`flex flex-col items-center p-2 rounded-xl transition-all duration-300 ${isActive ? 'text-blue-500 scale-110' : 'text-gray-400 hover:text-gray-600'}`}
+    >
+      <div className={`${isActive ? 'bg-blue-100 p-2 rounded-full mb-1' : 'p-1'}`}>
+        {React.cloneElement(icon, { className: 'w-6 h-6' })}
+      </div>
+      <span className={`text-xs ${isActive ? 'font-bold' : 'font-medium'}`}>{label}</span>
+    </button>
+  );
+}
+
+function HomeScreen({ setActiveTab, totalStars, playSound }) {
+  return (
+    <div className="space-y-6 pt-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      
+      {/* Greeting Card */}
+      <div className="bg-white rounded-3xl p-6 shadow-xl border border-gray-100 relative overflow-hidden">
+        <div className="absolute -right-4 -top-4 w-24 h-24 bg-yellow-100 rounded-full opacity-50"></div>
+        <div className="flex items-center gap-4 relative z-10">
+          <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center text-4xl border-4 border-white shadow-sm">
+            👦
+          </div>
+          <div>
+            <h2 className="text-xl font-bold text-gray-800">Halo, Teman! 👋</h2>
+            <p className="text-gray-500 text-sm">Ayo belajar tajwid hari ini.</p>
+          </div>
+        </div>
+        
+        <div className="mt-6 bg-gradient-to-r from-blue-50 to-indigo-50 p-4 rounded-2xl flex justify-between items-center">
+          <div>
+            <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Total Bintangmu</p>
+            <div className="flex items-center gap-1 mt-1">
+              <Star className="w-6 h-6 text-yellow-400 fill-yellow-400" />
+              <span className="text-2xl font-black text-gray-800">{totalStars}</span>
+            </div>
+          </div>
+          <button 
+            onClick={() => setActiveTab('achievements')}
+            className="px-4 py-2 bg-white text-blue-500 text-sm font-bold rounded-full shadow-sm hover:bg-blue-50 transition-colors"
+          >
+            Lihat Piala
+          </button>
+        </div>
+      </div>
+
+      {/* Quick Actions */}
+      <h3 className="text-lg font-bold text-gray-800 px-2 flex items-center gap-2">
+        <Sparkles className="w-5 h-5 text-yellow-400" /> 
+        Mulai Petualangan
+      </h3>
+      <div className="grid grid-cols-2 gap-4">
+        <button 
+          onClick={() => { playSound('pop'); setActiveTab('learn'); }}
+          className="bg-gradient-to-br from-green-400 to-emerald-500 p-5 rounded-3xl text-white shadow-lg shadow-green-500/30 transform transition hover:scale-105 active:scale-95 flex flex-col items-center gap-3"
+        >
+          <div className="bg-white/20 p-4 rounded-2xl">
+            <BookOpen className="w-8 h-8 text-white" />
+          </div>
+          <span className="font-bold text-lg">Belajar</span>
+        </button>
+        
+        <button 
+          onClick={() => { playSound('pop'); setActiveTab('quiz'); }}
+          className="bg-gradient-to-br from-orange-400 to-pink-500 p-5 rounded-3xl text-white shadow-lg shadow-orange-500/30 transform transition hover:scale-105 active:scale-95 flex flex-col items-center gap-3"
+        >
+          <div className="bg-white/20 p-4 rounded-2xl">
+            <Gamepad2 className="w-8 h-8 text-white" />
+          </div>
+          <span className="font-bold text-lg">Bermain</span>
+        </button>
+      </div>
+
+      {/* Daily Tip */}
+      <div className="bg-purple-50 p-5 rounded-3xl border border-purple-100 flex gap-4 items-start shadow-sm mt-4">
+        <div className="text-3xl">🦉</div>
+        <div>
+          <h4 className="font-bold text-purple-800 mb-1">Tahukah Kamu?</h4>
+          <p className="text-purple-600 text-sm leading-relaxed">
+            Tajwid artinya "memperindah". Dengan belajar tajwid, bacaan Al-Quran kita akan semakin indah lho!
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function LearnScreen({ categories, onSelectCategory }) {
+  return (
+    <div className="space-y-4 pt-4 animate-in fade-in duration-300">
+      <div className="bg-white rounded-2xl p-4 mb-6 shadow-sm border border-gray-100">
+        <h2 className="text-xl font-extrabold text-gray-800 mb-1">Buku Tajwid 📖</h2>
+        <p className="text-gray-500 text-sm">Pilih bab yang ingin kamu pelajari</p>
+      </div>
+
+      {categories.map((cat, index) => (
+        <button
+          key={cat.id}
+          onClick={() => onSelectCategory(cat)}
+          className={`${cat.color} w-full p-5 rounded-3xl text-white flex items-center justify-between shadow-lg ${cat.shadow} transform transition-all hover:-translate-y-1 active:translate-y-0`}
+          style={{ animationDelay: `${index * 100}ms` }}
+        >
+          <div className="flex items-center gap-4 text-left">
+            <div className="text-4xl bg-white/20 w-14 h-14 rounded-2xl flex items-center justify-center backdrop-blur-sm">
+              {cat.icon}
+            </div>
+            <div>
+              <h3 className="font-bold text-xl drop-shadow-sm">{cat.title}</h3>
+              <p className="text-white/80 text-sm mt-0.5 line-clamp-1">{cat.subtitle}</p>
+            </div>
+          </div>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function CategoryDetailScreen({ category, goBack, onSelectRule }) {
+  return (
+    <div className="pt-2 animate-in slide-in-from-right-8 duration-300">
+      <button onClick={goBack} className="flex items-center gap-2 text-gray-600 bg-white px-4 py-2 rounded-full shadow-sm mb-4 font-bold hover:bg-gray-50">
+        <ArrowLeft className="w-5 h-5" /> Kembali
+      </button>
+
+      <div className={`${category.color} rounded-3xl p-6 text-white shadow-lg ${category.shadow} mb-6 relative overflow-hidden`}>
+        <div className="absolute right-0 bottom-0 opacity-20 text-9xl leading-none">{category.icon}</div>
+        <h2 className="text-2xl font-black relative z-10">{category.title}</h2>
+        <p className="text-white/90 mt-2 relative z-10 text-sm">{category.subtitle}</p>
+      </div>
+
+      <div className="space-y-3">
+        {category.rules.map((rule, idx) => (
+          <button
+            key={rule.id}
+            onClick={() => onSelectRule(rule)}
+            className="w-full bg-white border border-gray-100 p-4 rounded-2xl flex items-center justify-between shadow-sm hover:shadow-md transition-shadow"
+          >
+            <div className="flex items-center gap-3 text-left">
+              <div className={`w-10 h-10 ${category.lightColor} text-${category.color.split('-')[1]}-600 rounded-full flex items-center justify-center font-bold text-lg`}>
+                {idx + 1}
+              </div>
+              <div>
+                <h4 className="font-bold text-gray-800 text-lg">{rule.name}</h4>
+                <p className="text-xs text-gray-500 font-medium">{rule.meaning}</p>
+              </div>
+            </div>
+            <div className="bg-gray-50 p-2 rounded-full">
+              <PlayCircle className="w-6 h-6 text-gray-400" />
+            </div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function RuleDetailScreen({ rule, category, goBack, playSound }) {
+  return (
+    <div className="pt-2 animate-in zoom-in-95 duration-300 pb-10">
+      <button onClick={goBack} className="flex items-center gap-2 text-gray-600 bg-white px-4 py-2 rounded-full shadow-sm mb-4 font-bold hover:bg-gray-50">
+        <ArrowLeft className="w-5 h-5" /> Kembali
+      </button>
+
+      <div className="bg-white rounded-3xl overflow-hidden shadow-lg border border-gray-100">
+        <div className={`${category.color} p-6 text-center text-white`}>
+          <h2 className="text-3xl font-black mb-1">{rule.name}</h2>
+          <span className="inline-block bg-white/20 px-4 py-1 rounded-full text-sm font-bold backdrop-blur-sm">
+            Arti: {rule.meaning}
+          </span>
+        </div>
+
+        <div className="p-6 space-y-6">
+          {/* Description */}
+          <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100">
+            <h3 className="text-gray-400 text-xs font-bold uppercase tracking-wider mb-2">Penjelasan Singkat</h3>
+            <p className="text-gray-700 font-medium leading-relaxed">{rule.description}</p>
+          </div>
+
+          {/* Letters */}
+          <div>
+            <h3 className="text-gray-400 text-xs font-bold uppercase tracking-wider mb-3">Huruf-hurufnya</h3>
+            <div className="flex flex-wrap gap-2">
+              {rule.letters.map((letter, idx) => (
+                <div key={idx} className={`w-12 h-12 flex items-center justify-center rounded-xl text-2xl font-arabic font-bold ${category.lightColor} text-gray-800 border border-${category.color.split('-')[1]}-200 shadow-sm`}>
+                  {letter}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Examples */}
+          <div>
+            <h3 className="text-gray-400 text-xs font-bold uppercase tracking-wider mb-3">Contoh Bacaan</h3>
+            <div className="space-y-4">
+              {rule.examples.map((ex, idx) => (
+                <div key={idx} className="border-2 border-gray-100 rounded-2xl p-4 relative bg-white shadow-sm hover:border-blue-200 transition-colors">
+                  <div className="text-right text-4xl font-arabic mb-3 text-gray-800 font-medium leading-loose" dir="rtl">
+                    {ex.arabic}
+                  </div>
+                  <div className="flex justify-between items-end border-t border-gray-100 pt-3">
+                    <div>
+                      <p className="text-sm font-bold text-gray-600 mb-1">{ex.latin}</p>
+                      <p className="text-xs text-blue-500 font-medium">Cara baca: {ex.howToRead}</p>
+                    </div>
+                    <button 
+                      onClick={() => playSound('correct')} // Just play a sound effect as a placeholder for real audio
+                      className={`${category.color} p-2 rounded-full text-white shadow-md active:scale-90 transition-transform`}
+                      title="Putar Suara (Simulasi)"
+                    >
+                      <Volume2 className="w-5 h-5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function QuizScreen({ setTotalStars, totalStars, playSound }) {
+  const [currentQIndex, setCurrentQIndex] = useState(0);
+  const [selectedOption, setSelectedOption] = useState(null);
+  const [isAnswered, setIsAnswered] = useState(false);
+  const [score, setScore] = useState(0);
+  const [quizFinished, setQuizFinished] = useState(false);
+  const [earnedStars, setEarnedStars] = useState(0);
+
+  const question = quizQuestions[currentQIndex];
+
+  const handleSelectOption = (index) => {
+    if (isAnswered) return;
+    
+    setSelectedOption(index);
+    setIsAnswered(true);
+
+    if (index === question.correctAnswer) {
+      playSound('correct');
+      setScore(score + 1);
+    } else {
+      playSound('wrong');
+    }
+  };
+
+  const handleNext = () => {
+    if (currentQIndex < quizQuestions.length - 1) {
+      setCurrentQIndex(currentQIndex + 1);
+      setSelectedOption(null);
+      setIsAnswered(false);
+    } else {
+      // Finish Quiz
+      const finalScore = score + (selectedOption === quizQuestions[currentQIndex].correctAnswer && !isAnswered ? 1 : 0); // handle last question correctly if not counted
+      let stars = 0;
+      if (score === quizQuestions.length) stars = 3;
+      else if (score >= Math.ceil(quizQuestions.length / 2)) stars = 2;
+      else stars = 1;
+
+      setEarnedStars(stars);
+      setTotalStars(totalStars + stars);
+      setQuizFinished(true);
+      if(stars > 1) playSound('correct'); // extra cheer
+    }
+  };
+
+  const restartQuiz = () => {
+    setCurrentQIndex(0);
+    setSelectedOption(null);
+    setIsAnswered(false);
+    setScore(0);
+    setQuizFinished(false);
+  };
+
+  if (quizFinished) {
+    return (
+      <div className="pt-10 flex flex-col items-center animate-in zoom-in duration-500">
+        <div className="w-full max-w-sm bg-white rounded-3xl p-8 shadow-2xl text-center border-4 border-yellow-100">
+          <div className="w-24 h-24 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-6">
+            <Trophy className="w-12 h-12 text-yellow-500" />
+          </div>
+          <h2 className="text-3xl font-black text-gray-800 mb-2">Selesai!</h2>
+          <p className="text-gray-500 font-medium mb-6">Kamu menjawab {score} dari {quizQuestions.length} pertanyaan dengan benar.</p>
+          
+          <div className="flex justify-center gap-3 mb-8">
+            {[1, 2, 3].map((star) => (
+              <Star 
+                key={star} 
+                className={`w-12 h-12 ${star <= earnedStars ? 'text-yellow-400 fill-yellow-400 animate-bounce' : 'text-gray-200 fill-gray-200'} transition-all`} 
+                style={{ animationDelay: `${star * 200}ms` }}
+              />
+            ))}
+          </div>
+
+          <button 
+            onClick={restartQuiz}
+            className="w-full bg-blue-500 text-white font-bold py-4 rounded-2xl shadow-lg shadow-blue-500/30 hover:bg-blue-600 transition-colors active:scale-95 text-lg"
+          >
+            Main Lagi
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pt-6 animate-in fade-in duration-300">
+      {/* Progress Bar */}
+      <div className="mb-8">
+        <div className="flex justify-between text-xs font-bold text-gray-400 mb-2 px-1">
+          <span>Pertanyaan {currentQIndex + 1}/{quizQuestions.length}</span>
+          <span>Skor: {score}</span>
+        </div>
+        <div className="h-3 bg-gray-200 rounded-full overflow-hidden">
+          <div 
+            className="h-full bg-green-400 transition-all duration-500 ease-out"
+            style={{ width: `${((currentQIndex) / quizQuestions.length) * 100}%` }}
+          ></div>
+        </div>
+      </div>
+
+      {/* Question Card */}
+      <div className="bg-white p-6 rounded-3xl shadow-lg border border-gray-100 mb-6">
+        <h3 className="text-xl font-bold text-gray-800 leading-relaxed text-center">
+          {question.question}
+        </h3>
+      </div>
+
+      {/* Options */}
+      <div className="space-y-3">
+        {question.options.map((option, index) => {
+          let optionStateClass = "bg-white border-2 border-gray-100 text-gray-700 hover:border-blue-300 hover:bg-blue-50";
+          let icon = null;
+
+          if (isAnswered) {
+            if (index === question.correctAnswer) {
+              optionStateClass = "bg-green-100 border-2 border-green-500 text-green-800";
+              icon = <CheckCircle2 className="w-6 h-6 text-green-600" />;
+            } else if (index === selectedOption) {
+              optionStateClass = "bg-red-100 border-2 border-red-500 text-red-800";
+              icon = <XCircle className="w-6 h-6 text-red-600" />;
+            } else {
+              optionStateClass = "bg-gray-50 border-2 border-gray-100 text-gray-400 opacity-50";
+            }
+          }
+
+          return (
+            <button
+              key={index}
+              onClick={() => handleSelectOption(index)}
+              disabled={isAnswered}
+              className={`w-full p-4 rounded-2xl flex justify-between items-center transition-all font-bold text-left ${optionStateClass} ${isAnswered ? 'cursor-default' : 'active:scale-95 shadow-sm'}`}
+            >
+              <span className="text-lg">{option}</span>
+              {icon}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Next Button */}
+      {isAnswered && (
+        <div className="mt-8 animate-in slide-in-from-bottom-4">
+          <button
+            onClick={handleNext}
+            className="w-full bg-blue-500 text-white font-bold py-4 rounded-2xl shadow-lg shadow-blue-500/30 hover:bg-blue-600 transition-colors active:scale-95 text-lg"
+          >
+            {currentQIndex === quizQuestions.length - 1 ? 'Lihat Hasil' : 'Lanjut'}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AchievementScreen({ totalStars }) {
+  const badges = [
+    { id: 1, name: "Pemula Tajwid", reqStars: 0, icon: "👶", color: "bg-blue-100 text-blue-500 border-blue-200" },
+    { id: 2, name: "Bintang Rajin", reqStars: 5, icon: "⭐", color: "bg-yellow-100 text-yellow-600 border-yellow-200" },
+    { id: 3, name: "Juara Huruf", reqStars: 10, icon: "🏆", color: "bg-orange-100 text-orange-500 border-orange-200" },
+    { id: 4, name: "Master Qalqalah", reqStars: 20, icon: "👑", color: "bg-purple-100 text-purple-500 border-purple-200" },
+    { id: 5, name: "Ahli Quran", reqStars: 50, icon: "🌟", color: "bg-emerald-100 text-emerald-600 border-emerald-200" },
+  ];
+
+  return (
+    <div className="pt-6 animate-in fade-in duration-300">
+      <div className="text-center mb-8">
+        <h2 className="text-2xl font-black text-gray-800 mb-2">Koleksi Pialamu</h2>
+        <p className="text-gray-500 text-sm">Terus kumpulkan bintang untuk membuka piala baru!</p>
+        
+        <div className="mt-4 inline-flex items-center gap-2 bg-yellow-100 px-6 py-3 rounded-full border-2 border-yellow-300">
+          <Star className="w-8 h-8 text-yellow-500 fill-yellow-500" />
+          <span className="text-3xl font-black text-yellow-700">{totalStars}</span>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        {badges.map((badge) => {
+          const isUnlocked = totalStars >= badge.reqStars;
+          return (
+            <div 
+              key={badge.id}
+              className={`p-4 rounded-3xl border-2 flex flex-col items-center text-center transition-all ${isUnlocked ? `${badge.color} shadow-sm` : 'bg-gray-50 border-gray-200 opacity-60 grayscale'}`}
+            >
+              <div className="text-4xl mb-2">{isUnlocked ? badge.icon : '🔒'}</div>
+              <h4 className={`font-bold ${isUnlocked ? 'text-gray-800' : 'text-gray-400'}`}>{badge.name}</h4>
+              <p className="text-xs mt-1 font-medium text-gray-500">{badge.reqStars} Bintang</p>
+            </div>
+          );
+        })}
+      </div>
+      
+      <div className="mt-8 bg-blue-50 p-5 rounded-2xl flex items-center gap-4">
+         <Medal className="w-10 h-10 text-blue-400 flex-shrink-0" />
+         <p className="text-sm font-medium text-blue-800">
+           Mainkan terus Kuis di menu "Bermain" untuk mendapatkan lebih banyak bintang!
+         </p>
+      </div>
+    </div>
+  );
+}
